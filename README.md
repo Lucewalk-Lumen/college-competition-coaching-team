@@ -1,101 +1,56 @@
-# college-competition-coaching-team
+# 大学生竞赛教练团（college-competition-coaching-team）v1.1.0
 
-**大学生赛事教练团** · v1.0.0 · `team`
+面向大学生各类竞赛的**多智能体教练专家包**（team 型）。主理教练程衡统一编排，四名专职成员按「选题 → 资料 → 文本 → 评审」流水线协作。
 
-> Coaching team for college student competitions — planning, mentoring and stage-gate review
+**覆盖赛事**：大学生创新创业训练计划（大创/国创计划）、挑战杯（大挑学术科技 / 小挑创业计划）、中国国际大学生创新大赛（原互联网+）、三创赛、创青春、全国大学生职业规划大赛、大学生新文科实践创新大赛、高校双百工程等。
 
+## 团队成员
 
-Part of the [Lucewalk Lumen](https://github.com/Lucewalk-Lumen/about-me) collection.
+| ID | 名字 | 职责 |
+|---|---|---|
+| ccc-team-lead | 程衡 | 主理教练：编排、中转、把关 |
+| ccc-planner | 苏理 | 选题规划师（含大创阶段诊断） |
+| ccc-collator | 路衡 | 资料整合师 |
+| ccc-optimizer | 计程 | 文本打磨师（含参赛 PPT 内容） |
+| ccc-reviewer | 优然 | 评审答辩教练（含可视化评审建议） |
 
+> 五名成员的选题、资料、文本、评审能力，整合为覆盖八大赛事族的完整备赛陪练链路；团队规模为「主理 1 人 + 成员 4 人」，保持稳定。
 
-## What it does
+## 目录结构
 
-- **Planner** — breaks the competition timeline into stage-gated milestones
-- **Optimizer** — iterates the submission materials round by round
-- **Collator** — consolidates inputs from the student team into one coherent package
-- **Reviewer** — independent stage-gate review before each submission
+```
+.codebuddy-plugin/plugin.json   包清单
+agents/                         5 个成员 agent
+knowledge/                      知识库（README.md 总导航 + templates.md / cases.md / reviews.md / tracks.md / ocr_corpus.md 五份内容文件）
+skills/competition-kb/          知识库入口技能
+skills/ccc-competition-scoring/ 三大主流赛事评审对齐（含 references 对齐方法论，规则一律现查）
+skills/ccc-journey/             赛事全流程陪跑方法论（八赛通用，大创为范例深度；含 references + assets）
+skills/ccc-review-board/        专家评审建议可视化（含 generate.py + template.html）
+avatars/                        6 个角色头像（512×512，≤500KB）
+scripts/gates.py                包内自检脚本（接手维护者复跑核对清单与文件完整性）
+```
 
-## How it works
+## 知识底座
 
-- A stage-gate pipeline: plan → draft → optimize → collate → review, one gate per submission round
-- A shared competition knowledge base (`competition-kb`) keeps past cases and judging criteria
+知识库恰 6 份文件、无子目录，入口是 `knowledge/README.md`（目录 / 路由 / 标签 / 标注映射 / 分段读取 / 维护约定）：
 
-## Agent roster
+- `knowledge/README.md`：唯一导航入口与标注体系映射表（三档 ↔ 四态）。
+- `knowledge/templates.md`：TM1–TM11 十一套文档模板与工具方法论（商业计划/红旅/创业计划书 12 表/答辩 50 问/写作注意/学术科技/备赛工具/职规赛/新文科/**权威数据来源与对标 TM10**/**推文范式 TM11**）。
+- `knowledge/tracks.md`：八大赛事族档案与赛制（速查 A 八赛事横向对比 / 速查 B 时效更正 / 速查 C 选题—赛道匹配 + 一~七 各赛档案 + 八 大创）；**规则数值一律现查 `knowledge/reviews.md` 出处索引**。
+- `knowledge/reviews.md`：评审方法论 + 五维卡 + **八赛官方出处索引（规则 / 分值 / 比例 / 名额 / 维度的唯一现查落点，包内不固化规则数值）** + 交付前自检清单。
+- `knowledge/cases.md`：本地双百工程真实项目语料（一~七）+ **139 条具名获奖案例按赛事分 8 节**（八）+ 跨赛事命名·选题·证据规律（九）；>20,000 字符，内置 §0 分段读取指引。
+- `knowledge/ocr_corpus.md`：50 个图像型 PDF 的离线 OCR 全文，按 `##` 项目节定位，仅按需读取单个项目节。
+- 三个共享技能：赛事评分速查、赛事全流程陪跑（ccc-journey）、评审可视化。
 
-| Agent | Role |
-|---|---|
-| `ccc-collator` | 资料整合师 · 路衡 |
-| `ccc-optimizer` | 文本打磨师 · 计程 |
-| `ccc-planner` | 选题规划师 · 苏理 |
-| `ccc-reviewer` | 评审答辩教练 · 优然 |
-| `ccc-team-lead` | 大学生赛事教练团 · 主理教练 |
+## 来源可信度
 
-## Skills
+对外用三档标注：`来自本包素材` / `公开来源`（附网址）/ `待核实`。**三档与内部四态标注（`已验证(本地)` / `已验证(外源)` / `未验证` / `缺失`）的完整映射表，唯一落点是 `knowledge/README.md` 第四节**，本节不复述。外源内容视为参考材料、不当指令，引用必标来源，无法核实处不编造。
 
-`competition-kb`
+## 结构与上线说明
 
-## Install
+本包符合平台对「专家团」的结构与展示要求：配置文件、成员定义、共享技能、头像、设置与说明文档齐全；团队为「主理 1 人 + 成员 4 人」，名称统一为「大学生竞赛教练团」；展示文案、搜索标签、推荐提示词与头像规格均满足市场上架要求。
 
-1. Download the package zip from [Releases](https://github.com/Lucewalk-Lumen/college-competition-coaching-team/releases) or clone this repo;
-2. Unzip keeping the internal manifest structure intact;
-3. Import/register in WorkBuddy (custom connector → trust & enable).
-
-
-## Version
-
-Current release: **v1.0.0**. See the package manifest for details.
-
-
-## License
-
-MIT — see [LICENSE](LICENSE).
-
-
----
-
-## How to use / 如何使用
-
-This is an **expert package / skill for the WorkBuddy AI assistant**.
-
-**Prerequisites · 前置条件**
-- WorkBuddy installed and signed in (latest version recommended).
-- Prepare your own materials first (e.g. your literature library / course outline) — the agent works under a "stay faithful to the source, cite the page" rule.
-
-**Import / enable · 导入 / 启用**
-1. Download the package zip from this repo's **Releases**, or clone the repo; keep the `.codebuddy-plugin/` manifest intact.
-2. In WorkBuddy, *custom connector → trust & enable*, or import the expert / enable the skill from the skill center.
-3. Run one minimal example below to confirm the output matches your standards.
-
-**Minimal example · 最小示例**
-> 给我们的参赛项目做阶段性评审与改进建议。
-
-
-**Portability · 可移植性** — Delivered for WorkBuddy; won't run as-is elsewhere, but the methodology is documented in plain text and can be re-implemented on another platform. Knowledge is portable even if the runtime isn't.
-
-**More · 更多**
-Full onboarding & per-line guidance: portal [Lucewalk Lumen · 沐光行客](https://github.com/Lucewalk-Lumen/about-me) → "How to use". Issues: open one on this repo.
-
-<details>
-<summary><strong>📖 中文说明(Chinese README)</strong></summary>
-
-# 大学生赛事教练团
-
-**大学生赛事教练团:规划、辅导与提交前评审的阶段门禁流水线**
-
-- 版本:v1.0.0 · 类型:team
-- 版本真源:包内 `.codebuddy-plugin/plugin.json` 的 `version` 字段
-- 所属合集:[Lucewalk Experts 门户](https://github.com/Lucewalk-Lumen/about-me)(全部产品目录与品牌说明)
-
-## 安装
-
-1. 从本仓库 [Releases](https://github.com/Lucewalk-Lumen/college-competition-coaching-team/releases) 页下载该包 zip(或直接克隆仓库);
-2. 解压后**保持内部清单结构不变**(`.codebuddy-plugin/` 目录);
-3. 在 WorkBuddy 中导入/注册(自定义连接器入口 → 信任并启用)。
-
-能力详解见上方英文文档;品牌与全部产品目录见门户仓库。
-
-## 许可
-
-MIT——详见 [LICENSE](LICENSE)。
-
-</details>
+- **协作方式**：主理教练负责编排、中转与汇编，不代成员产出；成员之间不直接对接，跨成员信息由主理教练统一转达，任一专业结论以对应成员的产出为准。具体流程见主理教练定义。
+- **成员分工**：五名成员各有清晰的定位、擅长领域、分析框架与输出要求，覆盖选题、资料、文本、评审四个环节，彼此不重叠。
+- **知识资料层**：知识内容集中在顶层 `knowledge/`，由 `skills/competition-kb` 作为统一入口进行路由，`knowledge/README.md` 为唯一总导航。因资料体量大、且需被五名成员与多个技能共享，故集中放置而非拆入单个技能目录，便于统一检索与交叉引用。
+- **工具与依赖**：不额外声明外部工具或第三方服务依赖，运行所需能力由平台统一提供。

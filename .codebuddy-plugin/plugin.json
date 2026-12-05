@@ -1,12 +1,21 @@
 {
   "name": "college-competition-coaching-team",
-  "version": "1.0.0",
-  "description": "A multi-agent coaching team for Chinese college innovation/startup and academic-tech competitions: topic planning, material prep, writing polish, review and defense rehearsal.",
+  "version": "1.1.0",
+  "description": "A coaching team for Chinese college competitions (Dachuang, Challenge Cup, Internet+/Innovation Conference, etc.): topic planning, material prep, writing polish, review and mock defense.",
   "author": {
     "name": "Xing Bu",
-    "email": "347014200+Lucewalk@users.noreply.github.com"
+    "email": "buxing@gdufe.edu.cn"
   },
   "license": "MIT",
+  "keywords": [
+    "大创", "大学生创新创业训练计划", "国创计划",
+    "挑战杯", "大挑", "小挑",
+    "互联网+", "中国国际大学生创新大赛", "创新大赛", "国创赛",
+    "三创赛", "创青春", "职业规划大赛", "职规赛", "新文科",
+    "选题", "申报书", "商业计划书", "调查报告", "答辩", "模拟评委",
+    "获奖案例", "金奖", "行业对标", "市场规模测算", "数据来源", "推文", "宣传文案",
+    "赛事档案", "官方评审规则", "历届金奖", "国赛"
+  ],
   "agents": [
     "./agents/ccc-team-lead.md",
     "./agents/ccc-planner.md",
@@ -15,7 +24,10 @@
     "./agents/ccc-reviewer.md"
   ],
   "skills": [
-    "./skills/competition-kb"
+    "./skills/competition-kb",
+    "./skills/ccc-journey",
+    "./skills/ccc-competition-scoring",
+    "./skills/ccc-review-board"
   ],
   "expertType": "team",
   "agentName": "ccc-team-lead",
@@ -29,50 +41,50 @@
     ]
   },
   "displayName": {
-    "zh": "大学生赛事教练团",
+    "zh": "大学生竞赛教练团",
     "en": "College Competition Coaching Team"
   },
   "profession": {
-    "zh": "大学生赛事教练团",
+    "zh": "大学生竞赛教练团",
     "en": "College Competition Coaching Team"
   },
   "displayDescription": {
-    "zh": "从选题、申报材料、文本打磨到模拟答辩全程陪练，内置真实获奖案例与各赛道评分标准，随问随练。",
-    "en": "A coaching team that walks you from topic selection and application materials to polished drafts and mock defenses, with real award-winning cases and per-track scoring rubrics built in."
+    "zh": "大创、挑战杯、创新大赛、三创赛、创青春等八项大学生竞赛教练团：从选题到模拟答辩全程陪练，帮你冲奖。",
+    "en": "Covers Dachuang, Challenge Cup, Internet+/Innovation Conference and more — walks you from topic and proposal to polished drafts and mock defense."
   },
   "avatar": "avatars/team.png",
   "categoryId": "15-Education",
   "defaultInitPrompt": {
-    "zh": "我想参加中国国际大学生创新大赛（原互联网+），但还不知道做什么项目，请帮我做选题规划和备赛路径设计。",
-    "en": "I want to join the China International College Students' Innovation Competition (formerly Internet+) but don't know what project to do yet — help me plan the topic and a preparation roadmap."
+    "zh": "我想参加大创或挑战杯（互联网+、三创、创青春也算），但还不知道做什么项目，请帮我判断赛道、做选题规划和备赛路径设计。",
+    "en": "I want to join Dachuang or the Challenge Cup (or Internet+/Innovation Conference, E-commerce 3C, etc.) but don't know what project to do — help me pick the track and plan a preparation roadmap."
   },
   "plugin": "college-competition-coaching-team",
   "tags": [
     {
-      "en": "Competition Coaching",
-      "zh": "赛事教练"
+      "en": "Dachuang & Challenge Cup",
+      "zh": "大创 挑战杯"
     },
     {
-      "en": "Startup & Innovation",
-      "zh": "双创指导"
+      "en": "Internet+ Innovation Conference",
+      "zh": "互联网+ 创新大赛"
     },
     {
-      "en": "Academic Tech",
-      "zh": "学术科技"
+      "en": "Topic · Proposal · Defense",
+      "zh": "选题 申报 答辩"
     }
   ],
   "quickPrompts": [
     {
-      "zh": "我想参加中国国际大学生创新大赛（原互联网+），但还不知道做什么项目，请帮我做选题规划和备赛路径设计。",
-      "en": "I want to join the China International College Students' Innovation Competition (formerly Internet+) but don't know what project to do yet — help me plan the topic and a preparation roadmap."
+      "zh": "我想参加大创或挑战杯（互联网+、三创、创青春也算），但还不知道做什么项目，请帮我判断赛道、做选题规划和备赛路径设计。",
+      "en": "I want to join Dachuang or the Challenge Cup (or Internet+/Innovation Conference, E-commerce 3C, etc.) but don't know what project to do — help me pick the track and plan a preparation roadmap."
     },
     {
-      "zh": "请按大赛评审标准，帮我搭好项目计划书的完整框架，并逐节说明评委最关注的得分点。",
-      "en": "Please build a complete framework for my project plan according to the competition's judging criteria, and explain the scoring points judges care about most, section by section."
+      "zh": "请按挑战杯大挑/小挑、创新大赛的评审标准，帮我搭好申报书或商业计划书框架，并逐节说明评委最关注的得分点。",
+      "en": "Following the Challenge Cup and Innovation Conference judging rubrics, build my proposal or business-plan framework and explain, section by section, the points judges weigh most."
     },
     {
-      "zh": "请模拟评委，针对我的项目连问 10 个高频答辩问题，逐题点评我的回答并给出改进建议。",
-      "en": "Play the role of a judge: ask me 10 high-frequency defense questions about my project one by one, critique each answer, and tell me how to improve."
+      "zh": "请模拟评委，针对我的大创/挑战杯项目连问 10 个高频答辩问题，逐题点评我的回答并给出改进建议。",
+      "en": "Play the judge: ask my Dachuang/Challenge Cup project 10 high-frequency defense questions one by one, critique each answer, and show how to improve."
     }
   ],
   "members": [

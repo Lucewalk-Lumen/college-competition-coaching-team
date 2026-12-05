@@ -2,7 +2,8 @@
 # -*- coding: utf-8 -*-
 """gates.py — college-competition-coaching-team 包级门禁（零第三方依赖）。
 
-七项子门禁 + manifest 硬门禁，落实 WorkBuddy 专家开发工坊对 team 型包的合规要求：
+**只做平台与工程相关的 11 项检查**（随包交付）；知识内容类检查（kb-* 共 10 项）已在
+三轮重构中整体迁出至 run 目录 `04-门禁/gates_dev.py`——那是开发期工具，**不随包交付**。
   composition  成员 agent 结构六要素（角色定义/擅长领域/分析框架/数据获取/结构化输出/回传要求）
   length       主文件 <= 18000 字符（平台注入上限口径，CRLF 计 2）
   shard        plugin.json 声明的 agents/skills 条目在磁盘存在（C005）
@@ -13,13 +14,30 @@
   manifest     九项硬指标（displayDescription CJK 40-50、tags=3、quickPrompts=3、
                defaultInitPrompt==quickPrompts[0]、expertType=team、members 字段白名单、
                categoryId 枚举、plugin==name==顶层目录名、四向一致性）
+  file-hygiene 包内不得有 __pycache__ / *.pyc / *.pyo / .DS_Store / *.tmp / *.bak /
+               探针脚本（probe_*.py）/ 编辑器临时文件（*.swp、*~）。门禁自身与所有
+               py_compile 调用一律用 cfile 指向临时目录，不往包内写字。
+  four-way     plugin.json / README / CHANGELOG / 实际结构（版本·成员·技能·TM 总数）
+  topic-cover  逐文件主题覆盖（防绕过加固，R1）：knowledge/ 与 skills/*/references/
+               的每个内容文件须含其声明的领域关键词集合（文件→最小关键词集映射，各须
+               命中）——「整份换成废话 + 合格结构 + 精确体量自述」的替换必缺领域词而判红。
+               关键词为主题域词，不含规则数值（守零数值纪律）。
 
 退出码：0 = 无 WARN 且无 FAIL；1 = 仅 WARN；2 = 有 FAIL
---self-test   绿红双证：好包必 PASS；删一成员文件必 FAIL。
+包根前置校验：必须是目录，且含 .codebuddy-plugin/plugin.json，否则干净退出（不抛异常栈，
+              不扫父目录）。
+--self-test   表驱动绿红双证：好包必 PASS；11 项平台门禁各至少 1 例注入，逐例在独立
+              临时副本上跑，覆盖 composition / length / shard / avatar / deadlink /
+              traversal / exec / manifest / file-hygiene / four-way / topic-coverage，
+              逐例打印 PASS/FAIL。
 --check-urls  可选：对 knowledge/*.md 中外源 URL 做存活探测（仅打印报告，不并入
               默认门禁、不影响退出码；403/412 等按"疑似反爬"判 WARN，浏览器通常可达）。
+
+内容质量（知识文件结构 / 残留引用 / 锚点 / 出处索引 / 规则数值 / 案例条数等）由
+`04-门禁/gates_dev.py --self-test` 在开发期校验，不属本脚本职责。
 """
 import argparse
+import datetime
 import json
 import os
 import re
@@ -40,6 +58,55 @@ CATEGORY_IDS = [
     "14-WorldWise", "15-Education",
 ]
 COMPOSITION_ELEMENTS = ["角色定义", "擅长领域", "分析框架", "数据获取", "结构化输出", "回传要求"]
+TM_DECL_RE = re.compile(r"TM1\s*[–\-—]\s*TM(\d+)")
+TM_HEAD_RE = re.compile(r"^##\s+(TM\d+)", re.M)
+# file-hygiene：包内残留物（编译缓存 / 系统垃圾 / 临时 / 备份 / 编辑器交换文件）
+HYGIENE_NAME_RES = re.compile(
+    r"(?:^|\.)(?:pyc|pyo|pyd)$|^\.DS_Store$|\.tmp$|\.bak$|\.orig$|\.swp$|\.swo$|~$|\.rej$")
+HYGIENE_PROBE_RE = re.compile(r"^probe_.*\.py$")
+# G004：报文/变异串里的 emoji 一律用码点构造，本文件不得出现 emoji 字面量
+_ROCKET = chr(0x1F680)
+# R1 主题覆盖映射：文件 -> 最小领域关键词集（每词须命中；缺任一词即红）。
+# 词为主题域词（赛事名/方法词/结构词），不含规则数值。覆盖 knowledge/ 内容文件与
+# skills/*/references/ 分片，共 15 个。
+TOPIC_KEYWORDS = {
+    "knowledge/README.md": ("知识库", "导航", "标注"),
+    "knowledge/cases.md": ("案例", "赛道", "匿名化"),
+    "knowledge/ocr_corpus.md": ("OCR", "语料", "字符数"),
+    "knowledge/reviews.md": ("评审", "出处索引", "现查"),
+    "knowledge/templates.md": ("模板", "已验证", "TM"),
+    "knowledge/tracks.md": ("赛道", "赛章", "现查"),
+    "skills/ccc-competition-scoring/references/chuangxin-dasai-pingshen.md":
+        ("中国国际大学生创新大赛", "赛道", "评审"),
+    "skills/ccc-competition-scoring/references/tiaozhanbei-datiao-pingshen.md":
+        ("挑战杯", "大挑", "评审"),
+    "skills/ccc-competition-scoring/references/tiaozhanbei-xiaotiao-pingshen.md":
+        ("挑战杯", "小挑", "评审"),
+    "skills/ccc-journey/references/01-stage-router.md": ("S0", "诊断", "大创"),
+    "skills/ccc-journey/references/02-rules.md": ("规则", "现查", "大创"),
+    "skills/ccc-journey/references/03-topic.md": ("选题", "立项", "大创"),
+    "skills/ccc-journey/references/04-proposal.md": ("申报书", "TM", "大创"),
+    "skills/ccc-journey/references/05-defense.md": ("答辩", "结题", "大创"),
+    "skills/ccc-journey/references/06-document-review.md": ("审阅", "评审表", "申报书"),
+}
+
+
+def _scan_md_files(pkg):
+    """全包 md 文件相对路径清单（README/CHANGELOG + agents/skills/knowledge）。"""
+    out = []
+    for rel in ("README.md", "CHANGELOG.md"):
+        fp = os.path.join(pkg, rel)
+        if os.path.exists(fp):
+            out.append(rel)
+    for sub in ("agents", "skills", "knowledge"):
+        d = os.path.join(pkg, sub)
+        if not os.path.isdir(d):
+            continue
+        for root, _dirs, files in os.walk(d):
+            for f in sorted(files):
+                if f.endswith(".md"):
+                    out.append(os.path.relpath(os.path.join(root, f), pkg).replace(os.sep, "/"))
+    return sorted(set(out))
 
 
 def _pkg_root_from_script():
@@ -340,8 +407,8 @@ def check_manifest(pkg):
     if d is None:
         fail.append("manifest: %s" % err)
         return ok, warn, fail
-    # plugin == name == 顶层目录名
-    top = os.path.basename(os.path.normpath(pkg))
+    # plugin == name == 顶层目录名（用 abspath 归一，修 `.` 实参导致 basename=='.' 的假红）
+    top = os.path.basename(os.path.abspath(pkg))
     if d.get("plugin") == d.get("name") == top:
         ok.append("manifest: plugin==name==目录名 (%s)" % top)
     else:
@@ -415,6 +482,141 @@ def check_manifest(pkg):
         ok.append("manifest: leadAgent==members[0]==agentName (%s)" % lead)
     else:
         fail.append("manifest: leadAgent/members[0]/agentName 不一致")
+    return ok, warn, fail
+
+
+# --------------------------------------------------------------------------- four-way
+def check_four_way(pkg):
+    """plugin.json / README.md / CHANGELOG.md / 实际结构 四方一致（版本/成员/技能/TM 总数）。"""
+    ok, warn, fail = [], [], []
+    d, err = _load_plugin(pkg)
+    if d is None:
+        fail.append("four-way: %s" % err)
+        return ok, warn, fail
+    ver = d.get("version", "")
+    readme = ""
+    fp = os.path.join(pkg, "README.md")
+    if os.path.exists(fp):
+        with open(fp, encoding="utf-8", errors="ignore") as fh:
+            readme = fh.read()
+    else:
+        fail.append("four-way: README.md 缺失")
+    clog = ""
+    fp = os.path.join(pkg, "CHANGELOG.md")
+    if os.path.exists(fp):
+        with open(fp, encoding="utf-8", errors="ignore") as fh:
+            clog = fh.read()
+    else:
+        fail.append("four-way: CHANGELOG.md 缺失")
+    # 版本
+    if ver and ver in readme:
+        ok.append("four-way: 版本 %s 见 README" % ver)
+    else:
+        fail.append("four-way: 版本 %s 未见于 README.md" % ver)
+    sec_re = re.compile(r"^##\s*" + re.escape(ver) + r"(?:\s+版本发布\s*\U0001F680\((\d{4}-\d{2}-\d{2})\))?\s*$",
+                        re.MULTILINE)
+    m = sec_re.search(clog) if ver else None
+    if not m:
+        fail.append("four-way: CHANGELOG.md 缺 '## %s' 版本节" % ver)
+    elif m.group(1) is None:
+        ok.append("four-way: 版本 %s 见 CHANGELOG（## %s 节）" % (ver, ver))
+    else:
+        date_s = m.group(1)
+        try:
+            datetime.date(int(date_s[:4]), int(date_s[5:7]), int(date_s[8:10]))
+        except ValueError:
+            fail.append("four-way: CHANGELOG.md '## %s' 版本节日期 %s 不合法（须为真实日历日期，"
+                        "如 %s 版本发布(2026-12-05)）" % (ver, date_s, ver))
+        else:
+            ok.append("four-way: 版本 %s 见 CHANGELOG（## %s 版本发布(%s)）" % (ver, ver, date_s))
+    # 成员数
+    members = d.get("members", [])
+    adir = os.path.join(pkg, "agents")
+    n_agents = len([f for f in os.listdir(adir) if f.endswith(".md")]) if os.path.isdir(adir) else 0
+    if len(members) == n_agents:
+        ok.append("four-way: 成员数 %d == agents/*.md %d" % (len(members), n_agents))
+    else:
+        fail.append("four-way: 成员数 %d != agents/*.md %d" % (len(members), n_agents))
+    # 技能数
+    sdir = os.path.join(pkg, "skills")
+    n_skills = len([x for x in os.listdir(sdir) if os.path.isdir(os.path.join(sdir, x))]) if os.path.isdir(sdir) else 0
+    if len(d.get("skills", [])) == n_skills:
+        ok.append("four-way: 技能数 %d == skills/ 目录 %d" % (len(d.get("skills", [])), n_skills))
+    else:
+        fail.append("four-way: 技能数 %d != skills/ 目录 %d" % (len(d.get("skills", [])), n_skills))
+    # TM 总数 = templates.md 实存 = 各处声明
+    tpl = os.path.join(pkg, "knowledge", "templates.md")
+    actual = 0
+    if os.path.exists(tpl):
+        with open(tpl, encoding="utf-8", errors="ignore") as fh:
+            actual = len(set(TM_HEAD_RE.findall(fh.read())))
+    decls = {}
+    for rel in _scan_md_files(pkg):
+        with open(os.path.join(pkg, rel), encoding="utf-8", errors="ignore") as fh:
+            for m in TM_DECL_RE.finditer(fh.read()):
+                decls.setdefault(int(m.group(1)), []).append(rel)
+    if actual and set(decls) == {actual}:
+        ok.append("four-way: TM 总数实存 %d == 声明 %s（%d 处文件）"
+                  % (actual, sorted(decls), len(set(sum(decls.values(), [])))))
+    else:
+        fail.append("four-way: TM 总数不一致——templates.md 实存 %d，各处声明 %s"
+                    % (actual, sorted(decls)))
+    return ok, warn, fail
+
+
+# --------------------------------------------------------------------------- file-hygiene
+def check_file_hygiene(pkg):
+    """包内不得残留编译缓存 / 临时文件 / 探针脚本（实测盲区：误跑 py_compile 就造出 .pyc）。"""
+    ok, warn, fail = [], [], []
+    hits = []
+    n_scan = 0
+    for root, dirs, files in os.walk(pkg):
+        dirs[:] = [d for d in dirs if d != ".git"]
+        for d in list(dirs):
+            if d == "__pycache__":
+                hits.append(os.path.relpath(os.path.join(root, d), pkg))
+                dirs.remove(d)
+        for f in files:
+            n_scan += 1
+            rel = os.path.relpath(os.path.join(root, f), pkg)
+            if HYGIENE_NAME_RES.search(f) or HYGIENE_PROBE_RE.match(f):
+                hits.append(rel)
+    if hits:
+        for h in sorted(set(hits)):
+            fail.append("file-hygiene: 包内残留物 %s（编译缓存/临时文件/探针不得随包发布）" % h)
+        fail.append("file-hygiene: 共 %d 处残留" % len(set(hits)))
+    else:
+        ok.append("file-hygiene: 扫描 %d 个文件，无 __pycache__/*.pyc/临时文件/探针残留" % n_scan)
+    return ok, warn, fail
+
+
+# --------------------------------------------------------------------------- topic-coverage (R1)
+def check_topic_coverage(pkg):
+    """逐文件主题覆盖：每个登记的内容文件须含其声明关键词集中的每一个词。
+
+    防绕过逻辑：把知识文件整份换成「合格结构 + 精确体量自述」的废话时，结构类检查
+    （length/deadlink/four-way）与自述可伪造，但领域词无法凭空命中——缺词即判红。
+    """
+    ok, warn, fail = [], [], []
+    n_bad = 0
+    for rel, kws in sorted(TOPIC_KEYWORDS.items()):
+        fp = os.path.join(pkg, rel)
+        if not os.path.exists(fp):
+            fail.append("topic-coverage: 文件缺失 %s（登记于主题映射表）" % rel)
+            n_bad += 1
+            continue
+        with open(fp, encoding="utf-8", errors="ignore") as fh:
+            txt = fh.read()
+        missing = [k for k in kws if k not in txt]
+        if missing:
+            for w in missing:
+                fail.append("topic-coverage: %s 主题覆盖缺失：%s" % (rel, w))
+            fail.append("topic-coverage: %s 缺 %d/%d 个领域词" % (rel, len(missing), len(kws)))
+            n_bad += 1
+        else:
+            ok.append("topic-coverage: %s 领域词全命中（%d/%d）" % (rel, len(kws), len(kws)))
+    if n_bad == 0:
+        ok.append("topic-coverage: %d 个内容文件主题覆盖全部通过" % len(TOPIC_KEYWORDS))
     return ok, warn, fail
 
 
@@ -499,6 +701,9 @@ ALL_CHECKS = [
     ("deadlink", check_deadlink),
     ("traversal", check_traversal),
     ("exec", check_exec),
+    ("four-way", check_four_way),
+    ("file-hygiene", check_file_hygiene),
+    ("topic-coverage", check_topic_coverage),
 ]
 
 
@@ -524,45 +729,151 @@ def _print_report(ok, warn, fail):
     print("=" * 60)
 
 
+def _pkg_precheck(pkg):
+    """包根合法性前置校验。返回错误串（None = 通过）。
+
+    必须在任何 os.walk 之前跑：否则 `gates.py /etc` 会在无权限目录上抛 PermissionError
+    异常栈（栈内暴露本机绝对路径），`gates.py ../` 会去扫父目录报出上千条噪声 FAIL。
+    """
+    if not os.path.isdir(pkg):
+        return "包根不是目录：%s" % pkg
+    if not os.access(pkg, os.R_OK | os.X_OK):
+        return "包根不可读或不可进入：%s" % pkg
+    if not os.path.exists(_plugin_path(pkg)):
+        return ("包根缺 .codebuddy-plugin/plugin.json，看起来不是专家包目录：%s"
+                "（请在包根或其父目录下执行，勿指向 /、/etc 或包的上级目录）" % pkg)
+    return None
+
+
 def _self_test(pkg):
-    print("--- self-test（绿红双证）---")
-    # 绿：好包必 PASS
+    """表驱动绿红双证：每例在独立临时副本上注入，逐例判「期望门禁是否真的报红」。"""
+    print("--- self-test（表驱动绿红双证，平台 11 项）---")
     o, w, f = run_all(pkg)
     green = (not f)
-    print("  [绿证] 好包 FAIL=%d -> %s" % (len(f), "PASS" if green else "FAIL"))
-    # 红：删一成员文件必 FAIL
-    tmp = tempfile.mkdtemp(prefix="ccc_selftest_")
-    try:
-        shutil.copytree(pkg, os.path.join(tmp, "pkg"))
-        tp = os.path.join(tmp, "pkg")
-        # 删一个非 lead 成员文件
-        victim = None
-        d, _ = _load_plugin(pkg)
-        lead = d.get("teamInfo", {}).get("leadAgent") or d.get("agentName")
+    print("  [绿证] 原包 FAIL=%d -> %s" % (len(f), "PASS" if green else "FAIL"))
+
+    cases = _self_test_cases(pkg)
+    n_pass = 0
+    for cid, desc, mutate, expect in cases:
+        tmp = tempfile.mkdtemp(prefix="ccc_selftest_")
+        tp = os.path.join(tmp, os.path.basename(os.path.abspath(pkg)))
+        try:
+            shutil.copytree(pkg, tp)
+            mutate(tp)
+            _o, _w, rf = run_all(tp)
+            hit = [m for m in rf if m.startswith(expect + ":")]
+            okc = bool(hit)
+            print("  [%s] %-14s %-22s 期望 %s -> FAIL=%d%s"
+                  % ("PASS" if okc else "FAIL", cid, desc, expect, len(rf),
+                     "" if okc else "（未命中期望门禁）"))
+            if okc:
+                n_pass += 1
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+    total = len(cases)
+    print("  self-test: %s（%d/%d 例判红命中，绿证 %s）"
+          % ("PASS" if (green and n_pass == total) else "FAIL",
+             n_pass, total, "PASS" if green else "FAIL"))
+    return 0 if (green and n_pass == total) else 2
+
+
+def _self_test_cases(pkg):
+    """12 例注入表：(编号, 说明, 变异函数, 期望报红的门禁名)。覆盖平台 11 项门禁各 >=1 例。"""
+
+    def m_member(tp):
+        d, _ = _load_plugin(tp)
+        lead = (d.get("teamInfo", {}) or {}).get("leadAgent") or d.get("agentName")
         for m in d.get("members", []):
-            mid = m.get("id")
-            if mid != lead:
-                victim = mid
-                break
-        os.remove(os.path.join(tp, "agents", "%s.md" % victim))
-        ro, rw, rf = run_all(tp)
-        red = bool(rf)
-        print("  [红证] 缺 %s.md 后 FAIL=%d -> %s" % (victim, len(rf), "PASS(错!)" if not red else "FAIL(预期)"))
-    finally:
-        shutil.rmtree(tmp, ignore_errors=True)
-    ok_self = green and red
-    print("  self-test: %s" % ("PASS" if ok_self else "FAIL"))
-    return 0 if ok_self else 2
+            if m.get("id") != lead:
+                os.remove(os.path.join(tp, "agents", "%s.md" % m["id"]))
+                return
+
+    def m_length(tp):
+        _append(tp, "skills/competition-kb/SKILL.md", "\n" + ("超长注入" * 5000))
+
+    def m_shard(tp):
+        shutil.rmtree(os.path.join(tp, "skills", "ccc-review-board"))
+
+    def m_avatar(tp):
+        with open(os.path.join(tp, "avatars", "ccc-planner.png"), "wb") as fh:
+            fh.write(b"\x00" * 16)
+
+    def m_deadlink(tp):
+        _append(tp, "README.md", "\n[死链示例](knowledge/does-not-exist.md)\n")
+
+    def m_traversal(tp):
+        # 注入串用拼接构造：避免本脚本源码里出现字面绝对路径而自触发 traversal 门禁
+        _append(tp, "README.md", "\n调试路径 /" + "Users/nobody/secret.txt\n")
+
+    def m_exec(tp):
+        _append(tp, "scripts/gates.py", "\ndef broken(:\n")
+
+    def m_manifest(tp):
+        _sub(tp, ".codebuddy-plugin/plugin.json",
+             '"categoryId": "15-Education"', '"categoryId": "99-Nope"')
+
+    def m_fourway(tp):
+        _sub(tp, ".codebuddy-plugin/plugin.json",
+             '"version": "1.1.0"', '"version": "1.2.0"')
+
+    def m_fourway_bad_date(tp):
+        # 变异串里的 emoji 用码点构造（G004：本脚本自身不得含 emoji 字面量）
+        head = "## 1.1.0 版本发布 %s(2026-12-05)" % _ROCKET
+        _sub(tp, "CHANGELOG.md", head,
+             head.replace("(2026-12-05)", "(2026-13-45)"))
+
+    def m_hygiene(tp):
+        d = os.path.join(tp, "scripts", "__pycache__")
+        os.makedirs(d, exist_ok=True)
+        with open(os.path.join(d, "gates.cpython-311.pyc"), "wb") as fh:
+            fh.write(b"\x00" * 8)
+
+    def m_topic(tp):
+        # R1 负向对照：整份换成「合格结构 + 无领域词」的废话，须被 topic-coverage 判红
+        junk = ("# 占位文件\n\n本文件内容已在门禁自检中被替换为不含领域词的占位文本，"
+                "用于验证主题覆盖门禁的判红能力。\n\n## 结构一\n\n"
+                "占位段落文字若干，保留标题结构与体量自述，不含任何领域词。\n\n"
+                "## 结构二\n\n占位段落文字若干。\n" * 20)
+        with open(os.path.join(tp, "knowledge", "cases.md"), "w", encoding="utf-8") as fh:
+            fh.write(junk)
+
+    return [
+        ("T00", "删一成员文件", m_member, "composition"),
+        ("T01", "SKILL 注超长文本", m_length, "length"),
+        ("T02", "删一技能目录", m_shard, "shard"),
+        ("T03", "头像换占位小文件", m_avatar, "avatar"),
+        ("T04", "README 注死链", m_deadlink, "deadlink"),
+        ("T05", "README 注绝对路径", m_traversal, "traversal"),
+        ("T06", "脚本注入语法错误", m_exec, "exec"),
+        ("T07", "categoryId 出枚举", m_manifest, "manifest"),
+        ("T08", "版本不一致", m_fourway, "four-way"),
+        ("T09", "包内留 .pyc", m_hygiene, "file-hygiene"),
+        ("T10", "版本节非法日历日期", m_fourway_bad_date, "four-way"),
+        ("T11", "知识文件换无领域词废话", m_topic, "topic-coverage"),
+    ]
+
+
+def _append(tp, rel, text):
+    with open(os.path.join(tp, rel), "a", encoding="utf-8") as fh:
+        fh.write(text)
+
+
+def _sub(tp, rel, old, new):
+    fp = os.path.join(tp, rel)
+    with open(fp, encoding="utf-8") as fh:
+        t = fh.read()
+    with open(fp, "w", encoding="utf-8") as fh:
+        fh.write(t.replace(old, new, 1))
 
 
 def build_parser():
     ap = argparse.ArgumentParser(
         prog="gates.py",
-        description="college-competition-coaching-team 包级门禁：manifest/构成/长度/清单/头像/死链/路径安全/脚本可执行性。",
+        description="college-competition-coaching-team 包级门禁（平台与工程 11 项）：manifest/构成/长度/清单/头像/死链/路径安全/脚本可执行性/四方一致/文件卫生/主题覆盖。内容类检查在 run 目录 04-门禁/gates_dev.py（开发期工具）。",
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="退出码：0=无WARN无FAIL；1=仅WARN；2=有FAIL")
     ap.add_argument("pkg", nargs="?", default=None, help="包根目录（默认脚本上级目录）")
-    ap.add_argument("--self-test", action="store_true", help="绿红双证自检")
+    ap.add_argument("--self-test", action="store_true", help="绿红双证自检（平台 11 项）")
     ap.add_argument("--check-urls", action="store_true",
                     help="可选：对 knowledge/*.md 外源 URL 做存活检查（仅报告，不影响退出码）")
     return ap
@@ -571,8 +882,9 @@ def build_parser():
 def main(argv=None):
     args = build_parser().parse_args(argv)
     pkg = args.pkg or _pkg_root_from_script()
-    if not os.path.isdir(pkg):
-        print("[FAIL] gates: 包根不是目录: %s" % pkg, file=sys.stderr)
+    err = _pkg_precheck(pkg)
+    if err:
+        print("[FAIL] gates: %s" % err, file=sys.stderr)
         sys.exit(2)
     if args.self_test:
         rc = _self_test(pkg)
